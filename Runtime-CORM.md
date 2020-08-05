@@ -1,5 +1,3 @@
-# Runtime CORM
-
 In order to address the limitations of the Simple CORM approach, a runtime based approach is required. This approach is loosely modelled on the approach taken by Spring for Java, with a breakdown as follows:
 
 * Beans are tracked within a [[BeanManager]]. This associates an instance or a creator (more or this later) to a bean name, and the bean can then be extracted via its name. In this respect the [[BeanManager]] is at the core of the CORM.
