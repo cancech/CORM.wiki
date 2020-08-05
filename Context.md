@@ -1,5 +1,3 @@
-# Context
-
 The Context can be viewed as a sandbox within which beans can be shared by means of a [[BeanManager]] dedicated to the Context. There is no manner through which to share beans between Context's directly, therefore custom bridging code will have to be provided in order to facilitate that form of sharing.
 
 ## Creating a Context
