@@ -13,4 +13,4 @@ To view additional details of each components refer to:
 * [[Configuration]]
 * [[Context]]
 
-and to see how everything comes together, refer to the contrived [[Example]].
+and to see how everything comes together, refer to the contrived [[Example]]. All code to support the Runtime CORM is contained within a corm namespace.
