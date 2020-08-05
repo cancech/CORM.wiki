@@ -13,7 +13,7 @@ BeanManager::registerBeanInstance<Type>("Name", someInstance);
 
 Note that the compiler may be able to deduce the type on its own, however this is not a guarantee. For example when passing a scalar instance the compiler will most likely deduce a scalar type, instead of a reference that may be more desirable. For this reason the Configuration Macros do not take the change and force the type to be specified.
 
-#### Creator
+## Creator
 
 This is a more interesting means through which to manage beans. In this situation no instance is created outright, but rather a Creator is specified to indicate how the bean is to be created and managed. There are several Creators provided (see BeanCreator.h):
 
@@ -58,3 +58,8 @@ BEANS(
 	(BEAN, int, Example123Creator, "myNewBean")
 )
 ```
+
+
+### BEAN Autoregistration
+
+As the description of the Bean Creator indicates, the provided Creators only work with beans that provide a default constructor. This limitation does allow for an extra piece of flexibility, specifically that it does not truly matter if a bean was registered prior to asking for it so long as it can be created by one of these provided Creators. If the bean in question can be created without any extra information, it is possible for it to be registered and created at the time of asking for it. This functionality is disabled by default (since it is only truly applicable for narrow circumstances), however this form of auto-registration can be enabled at compile time via ENABLE_BEAN_AUTOREGISTRATION. When this flag is defined, when the BeanManager is asked to retrieve a bean which has not been registered yet, it will be registered at that time with a corm::SingletonBeanCreator.
