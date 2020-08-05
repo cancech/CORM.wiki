@@ -1,5 +1,3 @@
-# Simple CORM
-
 The simplest form of CORM which can be, is provided by means of global functions. A global function can act as a provider, and by calling upon other providers can also be a consumer. No infrastructure needs to be built or deployed for this approach to be employed.
 
 ## Strengths
