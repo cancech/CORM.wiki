@@ -50,3 +50,38 @@ If the bean can be added (a series of checks are performed to ensure no duplicat
 The retrieval of beans is slightly more complex, however ultimately still straight forward. Regardless of how the bean was registered, or what concrete Provider is has, the same mechanism for retrieval is employed. Before anything else can be done, a quick check is performed to ensure that the bean request is in fact already registered. If it isn't, if [[Bean Autoregistration|BeanManager]] is enabled it is registered using the default _Creator_, or an exception is thrown.
 
 The act of retrieving the bean itself is about what one can expect, get the appropriate Provider from the repository, get the bean from it, and return it. The only extra comes in the form of _m_beanNameStack_ which is in place to allow for cycle dependency checking. It is possible that attempting to create one bean will cause it to attempt to retrieve another bean, and so on, meaning that it is entirely possible for a cycle to exist where a bean will inadvertently be dependent on itself (i.e.: beanA requires beanB, which requires beanC, which required beanA). The cycle check will determine when this happens, throwing an exception indicating where the cycle exists.
+
+## Configuration
+
+Where _[[BeanManager]]_ is the core, the _[[Configuration]]_ is the cornerstone. The expectation is that the client code will never touch upon the _[[BeanManager]]_ directly, but rather perform all bean processing by means of _[[Configuration]]_ classes. These classes allow the client to retrieve beans as resources and provide new beans in turn, or it can make use of only one (just pull in resources or just providing bean), or neither. The _[[Configuration]]_ manages any/all resources it requires as private members, meaning that the _[[Configuration]]_ cannot be instantiated until all required resources are available. To facilitate with this process a _ConfigurationWrapper_ is created for each _[[Configuration]]_ when it is registered.
+
+### ConfigurationWrapper
+
+As the name implies, the _ConfigurationWrapper_ is a wrapper class for the _[[Configuration]]_. Since the _[[Configuration]]_ itself cannot be initialised until after all required resources are available in the _[[BeanManager]]_, the _ConfigurationWrapper_ is used to track what resources the _[[Configuration]]_ is waiting on. The _[[Configuration]]_ provides a list of resources it requires via the static _getResourceNames()_ member function, the _ConfigurationWrapper_ stores all of these names as _m_waitingResources_ and during each _areResourcesSatisfied()_ check determines which of the waiting resources have become available. Once _m_waitingResources_ has been depleted, the _[[Configuration]]_ has all of its resources fulfilled, and it can be initialised. This is the main duty of the _ConfigurationWrapper_, however it acts as an intermediary for the uninitialised _[[Configuration]]_ in order debug related means. Ultimately until the _[[Configuration]]_ itself has been initialised, the _ConfigurationWrapper_ is the only way through which to retrieve any information about the _[[Configuration]]_. In this manner it can be considered to act as the metadata for the uninitialised _[[Configuration]]_.
+
+### ConfigurationWrapperInterface
+
+The _ConfigurationWrapper_ is a template class, with the template being the _[[Configuration]]_ class that it is wrapping. As per what was described in the Provider section above, there is no "any" template wildcard, meaning that for the _[[Context]]_ to track the _ConfigurationWrapper_ it must know what exact type the template is. This makes dealing with _ConfigurationWrappers_ in a uniform or simple manner impossible, which is where the _ConfigurationWrapperInterface_ comes in. It is a pure virtual class, that provides as pure virtual member functions all of the necessary features that the _[[Context]]_ requires to interact fully with the _ConfigurationWrapper_, without needing to rely on the _[[Configuration]]_ class type. Thus _ConfigurationWrapperInterface_ is what the _[[Context]]_ will primarily see.
+
+## Context
+
+Where _[[BeanManager]]_ is the core, and _[[Configuration]]_ is the cornerstone, the _[[Context]]_ is the glue that holds everything together. It is the _[[Context]]_ that manages _[[Configurations|Configuration]]_, and that provides the _[[BeanManager]]_ that the _[[Configurations|Configuration]]_ use. In that respect it has a singular purpose: take in any number of _[[Configurations|Configuration]]_ and process them. Registering a _[[Configuration]]_ will create the _ConfigurationWrapper_ for it (and all of its dependent _[[Configurations|Configuration]]_) and when all have been registered via _assemble()_ it will attempt to initialise all registered _[[Configurations|Configuration]]_.
+
+### Assemble Configuration
+
+The process of assembling the _[[Context]]_ is ultimately rather straight forward. It continuously iterates across all of the _[[Configurations|Configuration]]_ until a point is reached where no _[[Configuration]]_ is loaded. This can occur in one of two situations:
+
+* All _[[Configurations|Configuration]]_ has been loaded - SUCCESS!!
+* All remaining _[[Configurations|Configuration]]_ have unfulfilled resources - FAILURE!!
+
+If successful, this means that the _[[Context]]_ is sane, and the application can proceed forward with its purpose. If there are unfulfilled resources, that means that not all _[[Configurations|Configuration]]_ have been able to retrieve their necessary resources, which means either a resource is missing from the _[[Context]]_, or a dependency cycle exists between one or more _[[Configurations|Configuration]]_. The _verifyContext()_ will determine which is it, making use of the _CircularDependencyChecker_ to find any cycles.
+
+### CircularDependencyChecker
+
+The _CircularDependencyChecker_ is populated with the details of all of the _[[Configurations|Configuration]]_ that are as of yet waiting to be resolved. Namely:
+
+* The name of the configuration (for reporting and tracking purposes)
+* The list of resources it is still waiting on
+* The list of beans that it provides
+
+all of which is retrieved from the _ConfigurationWrapperInterface_ of the pending _[[Configurations|Configuration]]_. To determine whether a cycle is in place, the _CircularDependencyChecker_ iterates across each _[[Configuration]]_ and follows each of its resources. If it determines that it has previously visited the _[[Configuration]]_, a cycle exists and the details of the cycle are reported.
